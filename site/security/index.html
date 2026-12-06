@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Security · HushEncrypt</title>
+  <meta name="description" content="What hush protects, what it does not, and where to report a vulnerability.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#10140E">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://hushencrypt.com/security/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HushEncrypt">
+  <meta property="og:title" content="Security · HushEncrypt">
+  <meta property="og:description" content="What hush protects, what it does not, and where to report a vulnerability.">
+  <meta property="og:url" content="https://hushencrypt.com/security/">
+  <meta property="og:image" content="https://hushencrypt.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HushEncrypt. Encrypted in your repo. Readable only on your machine.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Security · HushEncrypt">
+  <meta name="twitter:description" content="What hush protects, what it does not, and where to report a vulnerability.">
+  <meta name="twitter:image" content="https://hushencrypt.com/og-image.png">
+  <meta name="twitter:image:alt" content="HushEncrypt. Encrypted in your repo. Readable only on your machine.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img src="/logo-lockup.svg" alt="HushEncrypt" width="190" height="28"></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/security/" aria-current="page">Security</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="https://github.com/hushencrypt/hushencrypt" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+  <main id="content" class="wrap">
+    <h1>Security</h1>
+    <p class="page-intro">hush encrypts the files you choose to the recipients in <code>encrypt.toml</code>, and only a machine with a matching identity can write the readable copy. It is built for the laptops of the people you list, not for CI or servers. This page lists what it protects against, and where it stops.</p>
+    <p class="narrow"><strong>hush is new and has not had an independent security audit.</strong> Read this page before you rely on it.</p>
+
+    <h2>What it protects against</h2>
+    <div class="narrow">
+      <p>Someone who can read the git repository, and who does not have a recipient key, gets <code>.encrypt</code> files. That includes the git host, every fork, and every CI run.</p>
+      <p>Recipients are age’s hybrid keys, ML-KEM-768 plus X25519, the keys that start with <code>age1pq</code>. Each file key is sealed with both, so ciphertext recorded today stays sealed as long as either holds, including against a future quantum computer. That covers the ciphertext, not the machines that hold keys. A classic X25519-only key is refused.</p>
+    </div>
+
+    <h2>Four guarantees</h2>
+    <div class="narrow">
+      <p>In a clone where <code>hush init</code> ran, with git 2.28 or newer and its hooks active, hush checks every new commit before a branch or <code>HEAD</code> moves to it. That covers a plain commit, <code>--no-verify</code>, <code>--amend</code>, merges, rebases, cherry-picks, reverts, and a branch moved onto commits that only a tag or the stash reaches. Commits already on a remote-tracking branch are the remote&rsquo;s history and are not checked again.</p>
+      <h3>1. Your commits never add protected plaintext</h3>
+      <p>Every path hush has protected in your clone stays protected there, on every branch, until you run <code>hush remove</code>. A commit that adds or changes a file at such a path, or hush’s own <code>.hush-incoming</code> or temporary copy of one, is refused, and hush prints the <code>git rm --cached</code> line that unstages it while keeping it on disk. If a teammate stops protecting a file and commits it as plaintext, you can commit on top of it, but changing it is refused until you run <code>hush remove</code> yourself, or put the committed version back.</p>
+      <h3>2. No secret change is lost or reverted</h3>
+      <p>hush overwrites your copy only when it holds exactly what was last sealed and that version is in a commit. Otherwise the committed version is written beside it as <code>&lt;file&gt;.hush-incoming</code>, and commits are refused until you merge the two. A commit hush cannot seal into is refused with the step that fixes it, never committed with an older value. The <a href="/docs/#conflicts">docs</a> have the steps.</p>
+      <h3>3. Every committed file declares, and is sealed to, exactly the listed people</h3>
+      <p>Each <code>.encrypt</code> file carries a hash of the recipients it was sealed to, and a commit is refused if that hash, or the number of recipients in the age header, differs from the commit’s own <code>encrypt.toml</code>. After a merge or rebase that changed the recipients, hush re-seals what your key can open, or refuses the commit. A person you remove can still open old commits, and commits a teammate sealed on a branch that did not have the removal yet, so rotate what they could read.</p>
+      <h3>4. Every change to who and what is protected is shown</h3>
+      <p>After a pull or checkout, hush lists every recipient and protected path added or removed, and it never writes decrypted content over a file git tracks.</p>
+      <p>End-to-end tests cover each guarantee. A randomized test drives three clones and a remote through commits, merges, rebases, cherry-picks, reverts, resets, stashes, pulls and pushes, and after every step checks that no secret is in any reachable blob, that every committed file declares and opens for exactly its recipients, that no one’s newest value is lost or reverted by a commit, and that no tracked file holds a secret. <code>cargo test</code> runs 40 sequences. On this release&rsquo;s code a further 200 sequences of 30 steps also passed. <a href="https://github.com/hushencrypt/hushencrypt/blob/main/SECURITY.md" rel="noopener noreferrer">SECURITY.md</a> states each guarantee exactly.</p>
+    </div>
+
+    <h2>Trust model</h2>
+    <div class="narrow">
+      <p><code>encrypt.toml</code> and the <code>.encrypt</code> files are not signed, so anyone who can push can add a recipient, add a protected path, or replace a ciphertext with one they sealed. hush prints every recipient and protected path added or removed since your last sync, never writes decrypted content over a file git tracks, and expects you to review changes to <code>encrypt.toml</code> as you review code.</p>
+    </div>
+
+    <h2>What it does not protect</h2>
+    <div class="narrow">
+      <h3>What stays visible</h3>
+      <p>Anyone who can read the repository sees the names of protected files, the recipient names and public keys in <code>encrypt.toml</code>, and the size of each ciphertext.</p>
+      <h3>A compromised machine</h3>
+      <p>If a machine holds <code>identity.txt</code> and the decrypted files, hush is not in the way. The identity file is mode 0600 on Unix, but it is still a file on that machine. While a command runs, the key and plaintext sit in ordinary process memory; hush does not lock or wipe it. Keep its backup offline, and never copy it to a CI runner or a server.</p>
+      <h3>Windows file permissions</h3>
+      <p>On Windows, <code>identity.txt</code> gets the default permissions of <code>%APPDATA%</code>, which is per-user. hush does not set its own access list.</p>
+      <h3>Old commits</h3>
+      <p>Values committed before <code>hush add</code> are in git history for good, and so is ciphertext a removed recipient could open, including commits sealed on a branch before the removal reached it. hush does not rewrite history. Rotate those values.</p>
+      <h3>A lost identity</h3>
+      <p>hush keeps no spare copy. Lose it, with no other recipient who can still open the files, and those files stay closed.</p>
+      <h3>Clones without hush</h3>
+      <p>hush checks what your clone commits. A clone that never ran <code>hush init</code>, a git command run with the hooks switched off, or a tool that does not run git hooks can still commit plaintext there.</p>
+      <h3>Checking out history from before a file was protected</h3>
+      <p>An old commit that still tracks the path makes git write the old plaintext over your file. Run <code>hush decrypt</code> afterwards to write the sealed version back.</p>
+      <h3>Copies under another name</h3>
+      <p>hush protects paths, not contents. A copy such as <code>.env.bak</code>, an editor backup or a merge tool’s <code>.orig</code> file is an ordinary file that <code>git add -A</code> will stage.</p>
+      <p>The full list, including stashes and fetched commits, is in <a href="https://github.com/hushencrypt/hushencrypt/blob/main/SECURITY.md#what-it-does-not-protect" rel="noopener noreferrer">SECURITY.md</a>.</p>
+    </div>
+
+    <h2>Report a vulnerability</h2>
+    <p class="narrow">Email <a href="mailto:jack@hushencrypt.com">jack@hushencrypt.com</a>. Do not open a public GitHub issue for an unfixed vulnerability, and do not include key material or file contents. The full policy is in <a href="https://github.com/hushencrypt/hushencrypt/blob/main/SECURITY.md" rel="noopener noreferrer">SECURITY.md</a>.</p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Apache-2.0. Made in the UK.</p>
+      <ul>
+        <li><a href="/docs/">Docs</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/privacy/">Privacy</a></li>
+        <li><a href="https://github.com/hushencrypt/hushencrypt" rel="noopener noreferrer">GitHub</a></li>
+        <li><a href="https://crates.io/crates/hushencrypt" rel="noopener noreferrer">crates.io</a></li>
+        <li><a href="mailto:jack@hushencrypt.com">Security reports</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

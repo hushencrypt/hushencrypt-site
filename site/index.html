@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HushEncrypt: encrypted in your repo, readable only on your machine</title>
+  <meta name="description" content="Commit secret files to git, encrypted to each teammate’s own post-quantum key. Readable only on the machines of the people you added.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#10140E">
+  <meta name="referrer" content="no-referrer">
+  <meta name="application-name" content="HushEncrypt">
+  <link rel="canonical" href="https://hushencrypt.com/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HushEncrypt">
+  <meta property="og:title" content="HushEncrypt">
+  <meta property="og:description" content="Commit secret files to git, encrypted to each teammate’s own post-quantum key. Readable only on the machines of the people you added.">
+  <meta property="og:url" content="https://hushencrypt.com/">
+  <meta property="og:image" content="https://hushencrypt.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HushEncrypt. Encrypted in your repo. Readable only on your machine.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="HushEncrypt">
+  <meta name="twitter:description" content="Commit secret files to git, encrypted to each teammate’s own post-quantum key. Readable only on the machines of the people you added.">
+  <meta name="twitter:image" content="https://hushencrypt.com/og-image.png">
+  <meta name="twitter:image:alt" content="HushEncrypt. Encrypted in your repo. Readable only on your machine.">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/copy.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img src="/logo-lockup.svg" alt="HushEncrypt" width="190" height="28"></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/" aria-current="page">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/security/">Security</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="https://github.com/hushencrypt/hushencrypt" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+  <main id="content" class="wrap">
+    <h1><span>Encrypted in your repo.</span><span>Readable only on your machine.</span></h1>
+    <p class="sub">Commit your <code>.env</code> and other secret files to git, encrypted to each teammate’s own post-quantum key. Your git host and every fork see ciphertext. The readable file exists only on the machines of the people you added, and git hooks refuse any commit that would carry it.</p>
+    <p class="actions">
+      <a class="primary" href="#install">Install</a>
+      <a class="secondary" href="/docs/">Read the docs</a>
+      <a class="secondary" href="https://github.com/hushencrypt/hushencrypt" rel="noopener noreferrer">GitHub</a>
+    </p>
+
+    <h2>The problem</h2>
+    <div class="problem">
+      <p>Secrets drift away from the code that needs them: one copy in a password manager, another in a chat thread, a third on someone’s laptop that nobody updated. A new teammate gets a <code>.env</code> pasted into Slack, and nobody can say which copy is current.</p>
+      <p>hush keeps the secret files in the repository, beside the code, versioned and reviewed like everything else, and readable only by the people you list.</p>
+    </div>
+
+    <h2>Quick start</h2>
+    <div class="term" role="region" aria-label="Quick start">
+      <p class="term-bar">sh</p>
+      <ol>
+        <li><code>git init</code></li>
+        <li><code>hush init</code></li>
+        <li><code>printf 'TOKEN=replace-me\n' &gt; .env</code></li>
+        <li><code>hush add .env</code></li>
+        <li><code>git commit -m "Protect .env"</code></li>
+      </ol>
+    </div>
+    <p class="caption">The commit holds <code>.env.encrypt</code>; <code>.env</code> itself is gitignored and stays on your disk.</p>
+
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>
+        <h3><span>01</span> Init</h3>
+        <p>Run <code>hush init</code> once in each clone. It creates your key, installs the git hooks, and writes every file your key can open.</p>
+      </li>
+      <li>
+        <h3><span>02</span> Add</h3>
+        <p><code>hush add .env</code> encrypts the file to everyone listed in <code>encrypt.toml</code>, gitignores the original, and stages <code>.env.encrypt</code>.</p>
+      </li>
+      <li>
+        <h3><span>03</span> Encrypt, commit, pull</h3>
+        <p>Edit the file, run <code>hush encrypt</code>, commit. Before any branch moves, hush checks the new commits, whether they came from a plain commit, <code>--no-verify</code>, a merge, a rebase or a cherry-pick: no protected plaintext, and every file declaring, and sealed to, exactly the people listed. After a pull, the hooks write the new version; if you had edits of your own, they keep yours and put the new one beside it to merge.</p>
+      </li>
+    </ol>
+
+    <h2>Post-quantum keys</h2>
+    <div class="narrow">
+      <p>Every recipient is an age hybrid key, ML-KEM-768 together with X25519; the keys start with <code>age1pq</code>. Each file key is wrapped with both, so ciphertext pushed today stays sealed unless both are broken, including by a quantum computer that records it now and attacks it later. Classic X25519-only keys are refused.</p>
+    </div>
+
+    <h2>Made for developer machines</h2>
+    <div class="narrow">
+      <p>Your private key and the readable files stay on the machines of the people you added. CI runs and anyone else who clones the repository get only <code>.encrypt</code> files. No pipeline ever needs a key, and hush has no way to hand secrets to a server.</p>
+    </div>
+
+    <h2>Other tools</h2>
+    <p class="narrow">Several tools encrypt secrets that live in a repository. The differences that matter: who holds a key, where the readable copy lives, and what a quantum attacker would have to break.</p>
+    <div class="scroll">
+      <table class="compare">
+        <caption>Keys, where the readable copy lives, and post-quantum key wrapping.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Tool</th>
+            <th scope="col">Keys</th>
+            <th scope="col">Readable copy</th>
+            <th scope="col">Post-quantum</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">hush</th>
+            <td>One age key per person.</td>
+            <td>Gitignored, written by hooks on machines with a key.</td>
+            <td>Always: ML-KEM-768 + X25519.</td>
+          </tr>
+          <tr>
+            <th scope="row">git-crypt</th>
+            <td>GPG per person, or one shared key.</td>
+            <td>At the tracked path, via clean/smudge filters.</td>
+            <td>Depends on the GPG key; none with a shared key.</td>
+          </tr>
+          <tr>
+            <th scope="row">transcrypt</th>
+            <td>One shared passphrase.</td>
+            <td>At the tracked path, via clean/smudge filters.</td>
+            <td>None: one shared secret.</td>
+          </tr>
+          <tr>
+            <th scope="row">git-secret</th>
+            <td>GPG per person.</td>
+            <td>Gitignored, after an explicit reveal.</td>
+            <td>Depends on the GPG key.</td>
+          </tr>
+          <tr>
+            <th scope="row">SOPS</th>
+            <td>age, PGP or a cloud KMS.</td>
+            <td>Decrypted on demand, often in CI.</td>
+            <td>Depends on the key backend.</td>
+          </tr>
+          <tr>
+            <th scope="row">dotenvx</th>
+            <td>One secp256k1 key per environment.</td>
+            <td>Decrypted at run time, often in CI or production.</td>
+            <td>No.</td>
+          </tr>
+          <tr>
+            <th scope="row">age + scripts</th>
+            <td>age keys you manage.</td>
+            <td>Wherever your scripts write it.</td>
+            <td>If you use <code>age1pq</code> keys.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="narrow">With clean/smudge filters, a clone where the filter is not set up commits plaintext. hush keeps the readable file off the tracked path, and checks each new commit before a branch moves to it. It encrypts whole files, so a diff shows that a file changed, not which value.</p>
+
+    <h2 id="install">Install</h2>
+    <p class="narrow">Rust 1.87 or newer. The crate is <code>hushencrypt</code>, the command is <code>hush</code>, and the license is Apache-2.0.</p>
+    <div class="copyline">
+      <pre><code>cargo install hushencrypt --locked</code></pre>
+      <button type="button" data-copy="cargo install hushencrypt --locked" hidden>Copy</button>
+    </div>
+    <p class="narrow">Prebuilt binaries for Linux, macOS and Windows, x86_64 and arm64, are on the <a href="https://github.com/hushencrypt/hushencrypt/releases/latest" rel="noopener noreferrer">releases page</a> with <code>SHA256SUMS</code> and build provenance attestations.</p>
+
+    <h2>Questions</h2>
+    <div class="faq narrow">
+      <h3>What if I lose my key?</h3>
+      <p>hush keeps no other copy of your private key. Keep a copy of <code>identity.txt</code> somewhere offline, such as a password manager or an encrypted drive. If it is lost, another recipient can add your new key; if you were the only one, the files cannot be opened.</p>
+      <h3>How do I remove a teammate?</h3>
+      <p><code>hush recipient remove</code> re-encrypts every file for the people who are left. They can still open old commits, and commits a teammate seals on a branch that does not have the removal yet, so rotate the values themselves.</p>
+      <h3>What if two of us change the same file?</h3>
+      <p>hush never seals one person’s version over another’s. You get the other version as <code>&lt;file&gt;.hush-incoming</code>, merge what you need, delete it and run <code>hush encrypt</code>. The <a href="/docs/#conflicts">docs</a> have the steps.</p>
+      <h3>What if someone changes who can read the files?</h3>
+      <p>Every <code>.encrypt</code> file records which recipients it was sealed to, and hush refuses a commit where that differs from <code>encrypt.toml</code>. After a pull, hush lists every recipient and protected file that was added or removed, so a change you did not expect stands out.</p>
+      <h3>Does it run on Windows?</h3>
+      <p>Yes. The hooks are POSIX shell scripts, which Git for Windows runs, and they call <code>hush</code> from <code>PATH</code>. Prebuilt binaries for x86_64 and arm64 are on the releases page.</p>
+      <h3>Has it been audited?</h3>
+      <p>Not yet. hush is new and has not had an independent security audit. The <a href="/security/">security page</a> lists what it protects and where it stops.</p>
+    </div>
+
+    <p class="team-line">Using it across a team? <a href="mailto:hello@hushencrypt.com">hello@hushencrypt.com</a></p>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Apache-2.0. Made in the UK.</p>
+      <ul>
+        <li><a href="/docs/">Docs</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/privacy/">Privacy</a></li>
+        <li><a href="https://github.com/hushencrypt/hushencrypt" rel="noopener noreferrer">GitHub</a></li>
+        <li><a href="https://crates.io/crates/hushencrypt" rel="noopener noreferrer">crates.io</a></li>
+        <li><a href="mailto:jack@hushencrypt.com">Security reports</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

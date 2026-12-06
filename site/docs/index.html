@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Docs · HushEncrypt</title>
+  <meta name="description" content="Set up hush, join a team, resolve a conflict, and look up every command and hook.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#10140E">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://hushencrypt.com/docs/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HushEncrypt">
+  <meta property="og:title" content="Docs · HushEncrypt">
+  <meta property="og:description" content="Set up hush, join a team, resolve a conflict, and look up every command and hook.">
+  <meta property="og:url" content="https://hushencrypt.com/docs/">
+  <meta property="og:image" content="https://hushencrypt.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HushEncrypt. Encrypted in your repo. Readable only on your machine.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Docs · HushEncrypt">
+  <meta name="twitter:description" content="Set up hush, join a team, resolve a conflict, and look up every command and hook.">
+  <meta name="twitter:image" content="https://hushencrypt.com/og-image.png">
+  <meta name="twitter:image:alt" content="HushEncrypt. Encrypted in your repo. Readable only on your machine.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img src="/logo-lockup.svg" alt="HushEncrypt" width="190" height="28"></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/docs/" aria-current="page">Docs</a>
+      <a href="/security/">Security</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="https://github.com/hushencrypt/hushencrypt" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+  <main id="content" class="wrap docs">
+    <nav aria-label="On this page">
+      <ol class="toc">
+        <li><a href="#install">Install</a></li>
+        <li><a href="#start">Start a repository</a></li>
+        <li><a href="#join">Join a team</a></li>
+        <li><a href="#daily">Day to day</a></li>
+        <li><a href="#conflicts">When two people change a file</a></li>
+        <li><a href="#people">Adding and removing people</a></li>
+        <li><a href="#already-committed">A file already in git</a></li>
+        <li><a href="#stop">Stopping protection</a></li>
+        <li><a href="#your-key">Your key</a></li>
+        <li><a href="#commands">Commands</a></li>
+        <li><a href="#hooks">Hooks</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+      </ol>
+    </nav>
+    <article>
+      <h1>Docs</h1>
+      <p class="page-intro">A guide to using <code>hush</code> with a team, task by task. The <a href="https://github.com/hushencrypt/hushencrypt#readme" rel="noopener noreferrer">README</a> is the reference; the <a href="/security/">security page</a> covers what hush protects.</p>
+
+      <h2 id="install">Install</h2>
+      <pre class="block"><code>cargo install hushencrypt --locked</code></pre>
+      <p>Or download a prebuilt binary from the <a href="https://github.com/hushencrypt/hushencrypt/releases/latest" rel="noopener noreferrer">releases page</a>, check it against <code>SHA256SUMS</code>, and verify its build provenance:</p>
+      <pre class="block"><code>gh attestation verify hush-x86_64-unknown-linux-gnu.tar.gz --repo hushencrypt/hushencrypt</code></pre>
+
+      <h2 id="start">Start a repository</h2>
+      <pre class="block"><code>hush init
+hush add .env
+git commit -m "Protect .env"</code></pre>
+      <p><code>hush init</code> creates your key if this machine has none, writes <code>encrypt.toml</code> with you as the first recipient, and installs the hooks. It names you from <code>git config user.name</code>, or your login name; that name is visible to anyone who can read the repository, so change it in <code>encrypt.toml</code> before you commit if you prefer another. It ends by printing your public key, a long line starting <code>age1pq</code>.</p>
+      <p><code>hush add .env</code> encrypts the file to every recipient as <code>.env.encrypt</code>, adds <code>.env</code> to <code>.gitignore</code>, and stages what changed. Protect each secret file the same way.</p>
+
+      <h2 id="join">Join a team</h2>
+      <ol>
+        <li>Clone the repository and run <code>hush init</code>.</li>
+        <li>Send the <code>age1pq</code> line it prints to someone who already has access. <code>hush whoami</code> prints it again.</li>
+        <li>Once they have added you and pushed, <code>git pull</code>. The hook writes every file your key can now open.</li>
+      </ol>
+      <p>Until then, <code>hush status</code> shows each file as “not encrypted to your key”.</p>
+
+      <h2 id="daily">Day to day</h2>
+      <pre class="block"><code>hush encrypt
+git commit -m "Update API token"</code></pre>
+      <p><code>hush encrypt</code> seals the files you edited and stages their <code>.encrypt</code> files. <code>hush status</code> shows where each file stands and the command that fixes it.</p>
+      <p>A plain <code>git commit</code> or <code>git commit -a</code> also works: the pre-commit hook seals your edit, stages it into the commit and says so. Every such commit carries your current edit, so keep settings only you need in a separate gitignored file. If the protected file was the only change, git may already have decided there is nothing to commit by the time the hook runs; then run the same <code>git commit</code> again. A commit that names paths, such as <code>git commit -o &lt;path&gt;</code>, uses a temporary index hush cannot add to: it goes through if it names no <code>.encrypt</code> file and not <code>encrypt.toml</code>, and otherwise hush stops it and asks you to run <code>hush encrypt</code> first. Your edit is never dropped quietly.</p>
+      <p>When you pull, switch branches or rebase, the hooks write the new versions. <code>git revert</code> and <code>git reset</code> run no hook, so after those the file is brought up to date at your next commit or <code>hush decrypt</code>.</p>
+
+      <h2 id="conflicts">When two people change a file</h2>
+      <p>hush remembers, inside <code>.git/hush/</code>, the version of each file you last decrypted or sealed. If the committed version changed and so did your copy, hush keeps your copy, writes the committed version beside it as <code>&lt;file&gt;.hush-incoming</code> (gitignored), and refuses to seal that file or let a commit through until you finish:</p>
+      <ol>
+        <li>Copy what you need from <code>&lt;file&gt;.hush-incoming</code> into <code>&lt;file&gt;</code>.</li>
+        <li>Delete <code>&lt;file&gt;.hush-incoming</code>.</li>
+        <li>Run <code>hush encrypt</code>.</li>
+        <li>Commit, or continue the merge, rebase or cherry-pick that stopped, as hush’s message says.</li>
+      </ol>
+      <p>A git conflict on a <code>.encrypt</code> file, in a merge or a rebase, ends the same way: run <code>hush decrypt</code>, which writes the other side to <code>&lt;file&gt;.hush-incoming</code>, then follow the four steps. A rebase can stop once for each of your commits that changed the file. Never edit a <code>.encrypt</code> file by hand.</p>
+
+      <h2 id="people">Adding and removing people</h2>
+      <pre class="block"><code>hush recipient add Sam "age1pq..."
+git commit -m "Add Sam"
+git push</code></pre>
+      <p>Use the full key Sam sent. hush re-encrypts every protected file and stages the result. <code>hush recipient remove Sam</code> does the same without Sam’s key; Sam can still open the ciphertext in old commits, and in commits a teammate seals on a branch that does not have the removal yet, so rotate every value Sam could read. Removing your own key needs <code>--force</code>. <code>hush recipient list</code> prints every recipient with their full key.</p>
+      <p>Every <code>.encrypt</code> file records which recipients it was sealed to. If a merge or rebase changes the recipients, hush re-seals what your key can open and asks you to commit again, so no commit carries a file sealed to the old list.</p>
+      <p>Anyone who can push can edit <code>encrypt.toml</code>. After a pull, hush prints each recipient and protected path that was added or removed, so check any you did not expect. A malformed key, or a field hush does not know, is an error that names the recipient or the field.</p>
+
+      <h2 id="already-committed">A file already in git</h2>
+      <p>If the file was committed before you protected it, <code>hush add</code> removes it from the index, so your next commit deletes the plaintext and adds the ciphertext. Your copy on disk is untouched. Old commits still contain the values, and hush does not rewrite history: rotate them.</p>
+
+      <h2 id="stop">Stopping protection</h2>
+      <p><code>hush remove &lt;path&gt;</code> deletes the <code>.encrypt</code> file and the entry in <code>encrypt.toml</code>; your plaintext stays on disk. Until you run it, a path hush has protected in your clone stays protected on every branch, including old branches whose <code>encrypt.toml</code> never listed it: git ignores the file and its <code>.hush-incoming</code> copy there, and hush refuses a commit that adds either.</p>
+      <p>Each clone keeps its own list, so every teammate who had the file runs <code>hush remove &lt;path&gt;</code> too. When you pull a commit that stopped protecting a file, hush says so and names that command. Until you run it, your other commits go through, and a commit that changes the file is refused.</p>
+
+      <h2 id="your-key">Your key</h2>
+      <p>Your identity file is your private key. It is created mode 0600 on Unix, outside any repository:</p>
+      <ul>
+        <li>Windows: <code>%APPDATA%\hushencrypt\identity.txt</code></li>
+        <li>macOS: <code>~/Library/Application Support/hushencrypt/identity.txt</code></li>
+        <li>Linux and others: <code>$XDG_CONFIG_HOME/hushencrypt/identity.txt</code>, or <code>~/.config/hushencrypt/identity.txt</code></li>
+      </ul>
+      <p>Back it up offline like an SSH key; never commit or upload it. If the file is damaged, hush names it and stops rather than replacing it, so restore it from your backup.</p>
+      <p><strong>New laptop?</strong> Restore the identity file from your backup, or run <code>hush init</code> in a clone and ask a teammate to add the new key (and remove the old one if that laptop is gone).</p>
+
+      <h2 id="commands">Commands</h2>
+      <dl class="commands">
+        <dt><code>hush init</code></dt><dd>Set up this clone: your key, <code>encrypt.toml</code>, hooks, plaintext.</dd>
+        <dt><code>hush add &lt;path&gt;</code></dt><dd>Protect a file: seal it, stage the ciphertext, gitignore it.</dd>
+        <dt><code>hush remove &lt;path&gt;</code></dt><dd>Stop protecting a file; your plaintext stays on disk.</dd>
+        <dt><code>hush encrypt [--force]</code></dt><dd>Seal edited files and stage them (<code>--force</code>: every file).</dd>
+        <dt><code>hush decrypt</code></dt><dd>Write every file your key can open, keeping local edits.</dd>
+        <dt><code>hush recipient add &lt;name&gt; &lt;key&gt;</code></dt><dd>Give someone access and re-encrypt every file.</dd>
+        <dt><code>hush recipient remove &lt;name&gt;</code></dt><dd>Remove someone and re-encrypt; old commits stay readable to them.</dd>
+        <dt><code>hush recipient list</code></dt><dd>Print each recipient’s full public key.</dd>
+        <dt><code>hush whoami</code></dt><dd>Print your public key, to send to a teammate.</dd>
+        <dt><code>hush status</code></dt><dd>Show recipients and the state of each file.</dd>
+      </dl>
+      <p><code>hush --help</code>, or <code>-h</code> after any command, prints the same list.</p>
+
+      <h2 id="hooks">Hooks</h2>
+      <p>hush uses six git hooks:</p>
+      <ul>
+        <li><code>pre-commit</code> and <code>pre-merge-commit</code> seal your edits and check what is staged.</li>
+        <li><code>reference-transaction</code> checks every new commit before a branch moves to it, so <code>--no-verify</code>, rebases, cherry-picks, reverts and a branch made from a tag or the stash are checked too.</li>
+        <li><code>post-checkout</code>, <code>post-merge</code> and <code>post-rewrite</code> write the readable files.</li>
+      </ul>
+      <p>Without a hook manager, <code>hush init</code> writes them into <code>.git/hooks</code>. It never overwrites a hook it did not write; it prints the lines to add instead. Each hook hush writes checks that <code>hush</code> is on <code>PATH</code>. Without it, in a clone where <code>hush init</code> ran, commits are refused, while checkouts, pulls and fetches still work and warn that the protected files were not updated. In a clone where <code>hush init</code> never ran, such as a CI job, a commit without hush goes through unless it adds or changes a protected plaintext: a file that <code>encrypt.toml</code> lists, or whose <code>.encrypt</code> is staged or committed beside it. A <code>core.hooksPath</code> from your global or system git config would run hush in every repository, so <code>hush init</code> prints a <code>git config core.hooksPath</code> line to run first, naming this clone&rsquo;s own hooks folder by its absolute path so linked work trees share it; the hooks in the global folder then stop running in this repository. A work tree made with <code>git worktree add</code> shares its clone&rsquo;s hooks and hush setup, so the checkout writes the protected files into it (husky 9 is the exception, below). <code>hush init</code> reports the hooks as installed only after a test checkout shows git running them. <code>hush status</code>, every command that writes files, and every checkout say when git would not run one of the hooks, and a commit made without hush&rsquo;s commit hook while an edit was not sealed gets a warning that the edit is not in it. hush needs git 2.28 or newer.</p>
+
+      <h3 id="hook-managers">Using husky, lefthook, pre-commit or a committed hooks folder</h3>
+      <p>When the repository uses one of these, <code>hush init</code> writes nothing into files the tool owns. It prints the exact lines to commit into the tool&rsquo;s config and exits with an error until they are in place and it has seen them run; run it again to check. The <a href="https://github.com/hushencrypt/hushencrypt#hooks" rel="noopener noreferrer">README</a> shows them.</p>
+      <p>The plaintext guard, <code>reference-transaction</code>, is a script hush writes itself, so <code>HUSKY=0</code>, <code>LEFTHOOK=0</code>, pre-commit&rsquo;s <code>SKIP=</code> and <code>--no-verify</code> skip only the commit hooks, and a plaintext commit is still refused. Each person gets it by running <code>hush init</code> in their clone.</p>
+      <ul>
+        <li><strong>husky 9</strong>: add the printed block to each of the five <code>.husky/&lt;hook&gt;</code> files and commit them. <code>hush init</code> writes the guard to <code>.husky/_/reference-transaction</code>, which husky neither creates nor removes; after <code>git clean -xfd</code> and <code>npm install</code>, run <code>hush init</code> again (nothing to commit). <code>package.json</code> is not changed, so <code>npm ci</code> with <code>HUSKY=0</code> works as before. A new teammate runs <code>npm install</code>, then <code>hush init</code>. <code>.husky/_</code> is not shared between work trees: in a new one, run <code>npx husky</code>, then <code>hush init</code>, which writes the protected files there; until then hush writes no plaintext into it. In a monorepo where husky runs on <code>frontend/.husky</code>, the files are in that folder and <code>hush init</code> prints those paths.</li>
+        <li><strong>husky 8</strong> or <strong>a committed hooks folder</strong> such as <code>.githooks</code>: add the printed block to each of the six hook files.</li>
+        <li><strong>lefthook</strong> (1.13 and 2.3 checked): add the printed <code>hush</code> commands to <code>lefthook.yml</code> and run <code>lefthook install</code>. hush keeps <code>reference-transaction</code> in <code>.git/hooks</code>, and reports a <code>skip:</code> on its hooks in <code>lefthook.yml</code> (best-effort: a skip in <code>lefthook-local.yml</code> or a <code>tags:</code> filter is not reported).</li>
+        <li><strong>pre-commit</strong> (3.2 or newer): add the printed <code>- repo: local</code> item to your existing <code>repos:</code> list (never a second <code>repos:</code> key), add the printed <code>default_install_hook_types</code> and <code>default_stages: [pre-commit]</code> lines at the top level, commit, and run <code>pre-commit install</code>. The item is printed at the indentation of your existing items, and <code>hush init</code> reports what <code>pre-commit validate-config</code> rejects. The second line keeps your own hooks without <code>stages:</code> on commits only. pre-commit has no <code>reference-transaction</code> type, so hush keeps that one in <code>.git/hooks</code>.</li>
+      </ul>
+      <p>The lefthook and pre-commit snippets also run in clones without hush or <code>hush init</code>, such as CI jobs: there the commit hooks refuse a staged protected plaintext and nothing else, and where hush is installed they need no key and write nothing into the clone. <code>pre-commit run --all-files</code> and <code>lefthook run</code> outside a commit check for plaintext but stage nothing. On pre-commit.ci, add <code>ci: skip: [hush-pre-commit, hush-pre-merge-commit, hush-post-checkout, hush-post-merge, hush-post-rewrite]</code>. With husky, set <code>HUSKY=0</code> for <code>npm ci</code> in CI, as husky recommends; a CI job that does install husky&rsquo;s hooks can still commit without hush, unless the commit holds a protected plaintext. In every layout, the checkout hooks never fail a checkout.</p>
+
+      <h2 id="troubleshooting">Troubleshooting</h2>
+      <h3>“If git now says there is nothing to commit, run the same git commit again”</h3>
+      <p>Only protected files had changed. The hook has sealed and staged them; run the same command again.</p>
+      <h3>“another version is waiting beside each of these files”</h3>
+      <p>Follow the four steps in <a href="#conflicts">When two people change a file</a>.</p>
+      <h3>“refusing to commit: … is protected plaintext”</h3>
+      <p>A protected file was staged, usually by <code>git add -f</code>. Run the <code>git rm --cached</code> line hush printed; the file stays on disk.</p>
+      <h3>“refusing to commit: … changed. encrypt.toml no longer lists it”</h3>
+      <p>A teammate stopped protecting the file and committed it, and you changed it. Run <code>hush remove &lt;path&gt;</code> to stop protecting it here too, or <code>git checkout HEAD -- &lt;path&gt;</code> to drop your change.</p>
+      <h3>“refusing to put these commits on …”</h3>
+      <p>A branch was about to move onto existing commits that hold protected plaintext: <code>git fetch origin b:b</code>, a branch made from a tag or the stash, or <code>git reset --hard &lt;tag&gt;</code>. No branch moved. If git had already changed your files, <code>git reset -q</code> and then <code>git checkout -- .</code> put them back.</p>
+      <h3>“hush cannot seal your edits to …”</h3>
+      <p>The <code>.encrypt</code> file in your work tree is sealed without your key, so hush cannot tell whether it is newer than your file. Run the <code>git restore --staged --worktree</code> line hush printed to put back the committed version, or ask someone whose key opens it to run <code>hush encrypt --force</code> and commit.</p>
+      <h3>“git does not run all of hush’s hooks yet”</h3>
+      <p>The repository uses a hook manager or a committed hooks folder. Add the lines <code>hush init</code> printed, commit them, and run <code>hush init</code> again. In a husky repository, run <code>npm install</code> first. If it says git ran no hush hook for a test checkout, the tool is not running the lines on checkout: check their <code>stages:</code>, stage <code>.pre-commit-config.yaml</code>, or run the tool&rsquo;s install command. If pre-commit cannot read its file, line hush&rsquo;s item up with the other items under <code>repos:</code>. In a new husky 9 work tree, run the command it names there, then <code>hush init</code>. If it says there is nothing to commit, only hush&rsquo;s own guard is missing and <code>hush init</code> writes it again.</p>
+      <h3>“hush’s commit hook did not run for this commit”</h3>
+      <p>The commit went in without hush&rsquo;s pre-commit hook (<code>--no-verify</code>, a cherry-pick or revert, <code>SKIP=</code>, <code>HUSKY=0</code>, <code>LEFTHOOK=0</code>, or a hook manager not running it) while a protected file had an edit. The commit holds the previous sealed version, not plaintext. Run <code>hush encrypt</code> and commit to include the edit.</p>
+      <h3>A protected file blocks <code>git stash pop</code></h3>
+      <p><code>git stash --all</code> also stashes the readable copies. A checkout before the pop writes them again, so the pop stops. Delete those readable files, then pop.</p>
+      <h3>Every commit is refused on an old branch</h3>
+      <p>A branch made before the repository used hush still tracks the plaintext. Run <code>git rm --cached -- &lt;path&gt;</code> on that branch and commit; the file stays on disk.</p>
+      <h3>“refusing to commit: … is not sealed to exactly the recipients in encrypt.toml”</h3>
+      <p>Run <code>hush encrypt</code> and commit again. If a rebase stopped, hush prints the <code>git commit -C</code> line that re-creates the commit before <code>git rebase --continue</code>.</p>
+      <h3>“… but hush is not on PATH” from a GUI git client</h3>
+      <p>GUI clients often run hooks with a shorter <code>PATH</code> than your terminal. Add the folder that holds <code>hush</code> (<code>~/.cargo/bin</code> after <code>cargo install</code>) to the PATH your client uses, or start the client from a terminal.</p>
+      <h3>“not encrypted to your key”</h3>
+      <p>Nobody has added your key yet. Send the line <code>hush whoami</code> prints to someone with access.</p>
+      <h3>“core.hooksPath is set in your global git config”</h3>
+      <p>Run the <code>git config core.hooksPath</code> line hush printed in this repository, then <code>hush init</code>.</p>
+
+      <p>Sample files with fake values to try hush on are in <a href="https://github.com/hushencrypt/hushencrypt/tree/main/examples" rel="noopener noreferrer"><code>examples/</code></a>. To contribute, see <a href="https://github.com/hushencrypt/hushencrypt/blob/main/CONTRIBUTING.md" rel="noopener noreferrer">CONTRIBUTING.md</a>.</p>
+    </article>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Apache-2.0. Made in the UK.</p>
+      <ul>
+        <li><a href="/docs/">Docs</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/privacy/">Privacy</a></li>
+        <li><a href="https://github.com/hushencrypt/hushencrypt" rel="noopener noreferrer">GitHub</a></li>
+        <li><a href="https://crates.io/crates/hushencrypt" rel="noopener noreferrer">crates.io</a></li>
+        <li><a href="mailto:jack@hushencrypt.com">Security reports</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

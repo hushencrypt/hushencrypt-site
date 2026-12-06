@@ -1,0 +1,5 @@
+Contact: mailto:jack@hushencrypt.com
+Expires: 2027-11-30T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://hushencrypt.com/.well-known/security.txt
+Policy: https://github.com/hushencrypt/hushencrypt/blob/main/SECURITY.md

@@ -1,0 +1,13 @@
+{
+  "name": "hushencrypt-site",
+  "private": true,
+  "description": "Coming-soon site for HushEncrypt.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "icons": "python3 brand/generate-icons.py"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.0"
+  }
+}

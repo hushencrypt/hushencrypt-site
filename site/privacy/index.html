@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy · HushEncrypt</title>
+  <meta name="description" content="This site sets no cookies and loads no trackers. Cloudflare can see ordinary connection data.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#10140E">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://hushencrypt.com/privacy/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HushEncrypt">
+  <meta property="og:title" content="Privacy · HushEncrypt">
+  <meta property="og:description" content="This site sets no cookies and loads no trackers. Cloudflare can see ordinary connection data.">
+  <meta property="og:url" content="https://hushencrypt.com/privacy/">
+  <meta property="og:image" content="https://hushencrypt.com/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HushEncrypt. Encrypted in your repo. Readable only on your machine.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Privacy · HushEncrypt">
+  <meta name="twitter:description" content="This site sets no cookies and loads no trackers. Cloudflare can see ordinary connection data.">
+  <meta name="twitter:image" content="https://hushencrypt.com/og-image.png">
+  <meta name="twitter:image:alt" content="HushEncrypt. Encrypted in your repo. Readable only on your machine.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/"><img src="/logo-lockup.svg" alt="HushEncrypt" width="190" height="28"></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/docs/">Docs</a>
+      <a href="/security/">Security</a>
+      <a href="/privacy/" aria-current="page">Privacy</a>
+      <a href="https://github.com/hushencrypt/hushencrypt" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+  <main id="content" class="wrap">
+    <h1>Privacy</h1>
+    <div class="narrow">
+      <p>This website is static. No cookies, no analytics of our own, and nothing loaded from other hosts. The only script is <code>copy.js</code> on the home page. It shows the Copy button and copies the install command when you press it.</p>
+      <p>Pages are served by Cloudflare Workers. To serve the request, Cloudflare can see the IP address, the user agent, and the URL. Referrer-Policy on these responses is <code>no-referrer</code>. Cloudflare adds a Network Error Logging header, which lets browsers report failed connections to Cloudflare.</p>
+      <p>The Worker config for this site turns on Workers logs and traces. Those request logs stay in the Cloudflare account that deploys the site. They are not sent to a separate analytics product by these pages.</p>
+      <p>Email to <a href="mailto:hello@hushencrypt.com">hello@hushencrypt.com</a> or <a href="mailto:jack@hushencrypt.com">jack@hushencrypt.com</a> is handled by our mail provider, Zoho Mail, and is used only to reply.</p>
+      <p><code>hush</code> runs on your machine. This page is only about the website, and the files it encrypts are not sent here.</p>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Apache-2.0. Made in the UK.</p>
+      <ul>
+        <li><a href="/docs/">Docs</a></li>
+        <li><a href="/security/">Security</a></li>
+        <li><a href="/privacy/">Privacy</a></li>
+        <li><a href="https://github.com/hushencrypt/hushencrypt" rel="noopener noreferrer">GitHub</a></li>
+        <li><a href="https://crates.io/crates/hushencrypt" rel="noopener noreferrer">crates.io</a></li>
+        <li><a href="mailto:jack@hushencrypt.com">Security reports</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
